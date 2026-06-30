@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<style>
+    .hide{
+        display : none;
+    }
+    .car{background: url('enemycar4.png');
+    background-repeat: no-repeat;
+        background-size:100% 100%;
+        height:70px;
+        width: 50px;
+        position: absolute;
+        top:500px;
+        left:100px;
+
+    }
+    .gamearea{margin: auto;
+        width:405px;
+        height:100vh;
+        background-color: #393737;
+        position: relative;
+        border-left:5px dashed white;
+        border-right:5px dashed white;
+    }
+    .roadstrip{
+        height: 85px;
+    width: 6px;
+    background-color: aliceblue;
+    position: absolute;
+    left: 197px;
+    }
+    .enemy{
+        height:70px;
+        width: 50px;
+        background-repeat: no-repeat;
+        background-size:100% 100%;
+        position: absolute;
+        top:400px;
+    }
+    body{
+        overflow: hidden;
+        width:100%;
+        height:97vh;
+        background: url('yellowcar.jpg');
+        background-repeat: no-repeat;
+        background-size:100% 100%;
+        /* above statement is to hide both vertical and horizantal scrollbar */
+    }
+    .startscreen{        font-family: cursive;
+    margin: auto;
+    height: 107px;
+    width: 202px;
+    background-color: #3c99d5;
+    color: white;
+    border-radius: 20px;
+    padding-top: 11px;
+    text-align: center;
+    font-size: 33px;
+    box-shadow: 0px 6px 10px #c35357;
+    position: relative;
+    top: 200px;
+    cursor:pointer;
+    }
+    .score{
+        height: 44px;
+    width: 135px;
+    background-color: blue;
+    color: white;
+    font-size: 30px;
+    padding-top: 4px;
+    padding-left: 8px;
+    position: absolute;
+    border: 2px solid white;
+    border-radius: 11px;
+    box-shadow: 0 5px 5px red
+
+    }
+    .level{
+        height: 44px;
+    width: 135px;
+    background-color: green;
+    color: white;
+    font-size: 30px;
+    padding-top: 4px;
+    padding-left: 8px;
+    position: absolute;
+    border: 2px solid white;
+    border-radius: 11px;
+    box-shadow: 0 5px 5px orange;
+    left: 150px;
+    }
+    .lives{
+        height: 44px;
+    width: 135px;
+    background-color: red;
+    color: white;
+    font-size: 30px;
+    padding-top: 4px;
+    padding-left: 8px;
+    position: absolute;
+    border: 2px solid white;
+    border-radius: 11px;
+    box-shadow: 0 5px 5px purple;
+    left: 300px;
+    }
+    .highscore{
+        height: 44px;
+    width: 200px;
+    background-color: purple;
+    color: white;
+    font-size: 25px;
+    padding-top: 4px;
+    padding-left: 8px;
+    position: absolute;
+    border: 2px solid white;
+    border-radius: 11px;
+    box-shadow: 0 5px 5px yellow;
+    left: 450px;
+    }
+    .levelup{
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 60px;
+    color: gold;
+    font-family: cursive;
+    text-shadow: 3px 3px 5px black;
+    z-index: 100;
+    animation: pulse 1s ease-in-out infinite;
+    }
+    @keyframes pulse{
+        0%, 100% { transform: translate(-50%, -50%) scale(1); }
+        50% { transform: translate(-50%, -50%) scale(1.2); }
+    }
+</style>
+<body>
+    <div class="score hide">score :</div>
+    <div class="level hide">level :</div>
+    <div class="lives hide">lives :</div>
+    <div class="highscore hide">highscore :</div>
+    <div class="startscreen ">click to start </div>
+    <div class="gamearea hide"></div>
+</body>
+<script>
+    let score=document.querySelector('.score');
+    let startscreen=document.querySelector('.startscreen');
+    let gamearea=document.querySelector('.gamearea');
+    let speed=4;
+    let speed1=5;
+    let score1=0;
+    let level=1;
+    let lives=3;
+    let highscore=localStorage.getItem('carGameHighScore') || 0;
+    let music =new Audio('music.mp3');
+    let crash=new Audio('crash.wav');
+    let move=new Audio('move1.mp3');
+    let levelUpShown=false;
+    document.addEventListener('keydown',keydown);
+    document.addEventListener("keyup",keyup);
+    startscreen.addEventListener('click',start);
+    let keys={
+        ArrowUp:false,ArrowDown:false,ArrowLeft:false,ArrowRight:false
+    };
+    let player={};
+    let strip={};
+    let scoreElement=document.querySelector('.score');
+    let levelElement=document.querySelector('.level');
+    let livesElement=document.querySelector('.lives');
+    let highscoreElement=document.querySelector('.highscore');
+    function start()
+    { player.start=true;
+        music.play();
+        gamearea.classList.remove('hide');
+        startscreen.classList.add('hide');
+        scoreElement.classList.remove('hide');
+        levelElement.classList.remove('hide');
+        livesElement.classList.remove('hide');
+        highscoreElement.classList.remove('hide');
+        highscoreElement.innerHTML="highscore :"+ highscore;
+		createRoadStrip()
+		createEnemies()
+        window.requestAnimationFrame(gameplay);
+        let car= document.createElement('div');
+    car.setAttribute('class','car');
+    gamearea.appendChild(car);
+    player.x=car.offsetLeft;
+    player.y=car.offsetTop;
+    }
+
+    function gameplay()
+    {if(keys.ArrowUp && player.y>0)
+        player.y-=5;
+    if(keys.ArrowDown && player.y<490)
+        player.y+=5;
+    if(keys.ArrowLeft && player.x>0)
+        player.x-=5;
+    if(keys.ArrowRight && player.x<351)
+        player.x+=5;
+        if(player.start)
+        window.requestAnimationFrame(gameplay);
+      let car=document.querySelector('.car');
+   car.style.top=player.y + "px";
+   car.style.left=player.x + "px";
+    movelines();
+    moveenemy(car);
+    scoreElement.innerHTML="score :"+ score1;
+    levelElement.innerHTML="level :"+ level;
+    livesElement.innerHTML="lives :"+ lives;
+    checkLevelUp();
+    }
+	function createRoadStrip(){
+    for(i=0;i<6;i++)
+    {
+    let roadstrip=document.createElement('div');
+    roadstrip.setAttribute('class',"roadstrip");
+    gamearea.appendChild(roadstrip);
+    roadstrip.style.top=(i*110) + "px";
+    roadstrip.y=(i*110);
+  }
+	}
+
+	function createEnemies(){
+     let enemyCount = 3 + (level - 1) * 2;
+     for(i=0;i<enemyCount;i++)
+    {
+    let enemy=document.createElement('div');
+    var sinn=String(Math.ceil(Math.random()*4));
+    enemy.setAttribute('class',"enemy");
+    gamearea.appendChild(enemy);
+    enemy.style.top=(i*180) + "px";
+    enemy.y=(i*180);
+    enemy.x=Math.random()*330 + 25;
+    enemy.style.left=enemy.x + "px";
+    enemy.style.backgroundImage=`url('enemycar${sinn}.png')`;
+  }
+	}
+    
+  function movelines()
+  {
+    let lines=document.querySelectorAll(".roadstrip");
+    lines.forEach(function(item)  {
+        if(item.y>600)
+        item.y-=670;
+       item.y+=speed1;
+       speed1+=0.0002;
+         item.style.top=item.y + "px";
+    });
+  }
+  function moveenemy(car)
+  {
+    let lines=document.querySelectorAll(".enemy");
+    lines.forEach(function(item)  {
+        if(iscollide(car,item))
+     {crash.play();
+        lives--;
+        livesElement.innerHTML="lives :"+ lives;
+        if(lives<=0){
+            music.pause();
+            player.start=false;
+            gameOver();
+        }else{
+            item.y=-100;
+            item.style.left=(Math.random()*330 + 25) + "px";
+        }
+    }
+        if(item.y>600)
+        {score1++;
+        item.y-=645;
+        item.style.left=(Math.random()*330 + 25) + "px";
+        // pass.play();
+        }
+         item.y+=speed;
+       speed+=0.0002;
+         item.style.top=item.y + "px";
+    });
+  }
+ 
+    function keydown(e){
+   keys[e.key]=true;
+   move.play();
+    }
+    function keyup(e){
+   keys[e.key]=false;
+   move.pause();
+    }
+    function iscollide(a,b)
+    {
+    // below code is to get all 4 position of car
+        acar=a.getBoundingClientRect();
+        bcar=b.getBoundingClientRect();
+        return !((acar.top>=bcar.bottom)|| (acar.left>=bcar.right) || (acar.right<=bcar.left)||(acar.bottom<=bcar.top));
+        return true;
+    }
+    function checkLevelUp(){
+        if(score1 > 0 && score1 % 10 === 0 && !levelUpShown){
+            levelUpShown = true;
+            level++;
+            speed += 1;
+            speed1 += 1;
+            showLevelUp();
+            setTimeout(() => {
+                levelUpShown = false;
+                removeLevelUp();
+            }, 2000);
+        }
+    }
+    function showLevelUp(){
+        let levelUpDiv = document.createElement('div');
+        levelUpDiv.setAttribute('class', 'levelup');
+        levelUpDiv.innerHTML = 'LEVEL ' + level + '!';
+        gamearea.appendChild(levelUpDiv);
+    }
+    function removeLevelUp(){
+        let levelUpDiv = document.querySelector('.levelup');
+        if(levelUpDiv){
+            levelUpDiv.remove();
+        }
+    }
+    function gameOver(){
+        if(score1 > highscore){
+            highscore = score1;
+            localStorage.setItem('carGameHighScore', highscore);
+        }
+        setTimeout(restart,2000);
+    }
+    function restart()
+    {
+		gamearea.innerHTML = ''
+		gamearea.classList.add('hide')
+		startscreen.innerHTML = 'Click to replay'
+		startscreen.classList.remove('hide')
+		scoreElement.classList.add('hide')
+		levelElement.classList.add('hide')
+		livesElement.classList.add('hide')
+		highscoreElement.classList.add('hide')
+		score1 = 0
+		level = 1
+		lives = 3
+		levelUpShown = false
+	        speed1=5
+	        speed=4
+    }
+</script>
+</html>
